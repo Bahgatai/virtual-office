@@ -184,3 +184,5 @@ html[dir=rtl] .sheet{transform:translateX(100%)}
   .top .chip{font-size:10.5px;padding:4px 7px}
   .top .right .chip:nth-child(2){display:none}
 }
+
+.demo-banner{position:sticky;top:0;z-index:40;background:#fef7e0;border-bottom:1px solid #f7d9a1;color:#7a4a00;text-align:center;font-size:12px;font-weight:800;padding:6px 10px}

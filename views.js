@@ -70,7 +70,7 @@
   VO.views.login = function () {
     const s = VO.state;
     const first = s.settings && !s.settings.owner_code_hash;
-    return `<div style="min-height:100vh;display:grid;place-items:center;padding:20px">
+    return `<div style="min-height:100vh;display:flex;flex-direction:column"><div class="demo-banner">${T('نسخة تجريبية ببيانات ديمو — مش للبيانات الحقيقية بعد', 'Demo build with sample data — not for real data yet')}</div><div style="flex:1;display:grid;place-items:center;padding:20px">
       <div class="card" style="max-width:430px;width:100%;padding:22px">
         <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
           <div class="logo">م</div>
@@ -88,7 +88,7 @@
           <div class="actions" style="margin-top:14px"><button class="btn pri" data-act="login">${T('دخول', 'Sign in')}</button></div>
           <p class="muted" style="margin-top:12px">${T('كود المالك، أو كود عضو من الفريق، أو كود العميل.', 'Owner code, a team member code, or a client code.')}</p>
         `}
-      </div></div>`;
+      </div></div></div>`;
   };
 
   VO.views.denied = function () {

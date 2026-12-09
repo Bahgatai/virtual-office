@@ -266,6 +266,7 @@
     const tabs = nav.slice(0, 5).map((n) => `<a href="#/${n.r}" class="${s.route === n.r ? 'on' : ''}"><span class="ic">${n.ic}</span>${VO.T(n.ar, n.en)}</a>`).join('');
     const who = me ? (me.kind === 'owner' ? VO.T('المالك', 'Owner') : me.name) : '';
     return `
+    <div class="demo-banner">${VO.T('نسخة تجريبية ببيانات ديمو — مش للبيانات الحقيقية بعد', 'Demo build with sample data — not for real data yet')}</div>
     <header class="top">
       <div class="brand">
         <div class="logo">م</div>
