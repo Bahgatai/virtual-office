@@ -91,6 +91,29 @@
       </div></div></div>`;
   };
 
+  VO.views.settingsRO = function () {
+    const s = VO.state;
+    const conn = [
+      { n: 'Google Calendar', d: T('قراءة مواعيد الفريق', 'team calendar') },
+      { n: 'Gmail', d: T('متابعة الإيميلات', 'email follow-up') },
+      { n: 'n8n', d: T('أتمتة الحلقات', 'automation loops') }
+    ];
+    return `<div class="h1">${T('الإعدادات', 'Settings')}</div>
+      <p class="sub">${T('النسخة التجريبية للعرض فقط — مفيش أي تعديل أو حفظ من المتصفح.', 'Demo build is view-only — nothing can be edited or saved from the browser.')}</p>
+      <div class="banner ok" style="margin-top:12px">${T('قاعدة البيانات مقفولة للكتابة على السيرفر: القراءة بس متاحة.', 'The database refuses every write at the server; reads only.')}</div>
+      <div class="grid g2" style="margin-top:12px">
+        <div class="card"><h3>${T('الشركة', 'Company')}</h3>
+          <p class="muted">${esc((s.settings && s.settings.company_name) || '')} · ${esc((s.settings && s.settings.company2) || '')}</p>
+        </div>
+        <div class="card"><h3>${T('التوصيلات', 'Connections')}</h3>
+          <div class="grid" style="gap:8px;margin-top:8px">${conn.map((c) => `<div class="spread"><div><b>${c.n}</b><div class="muted">${c.d}</div></div><span class="badge b-grey">${T('غير متوصل', 'Not connected')}</span></div>`).join('')}</div>
+        </div>
+        <div class="card"><h3>${T('البيانات', 'Data')}</h3>
+          <p class="muted">${T('كل الصفوف المعروضة داتا ديمو معلّمة «ديمو». مفيش حذف ولا إضافة من هنا.', 'Every row shown is demo data. Nothing can be added or deleted here.')}</p>
+        </div>
+      </div>`;
+  };
+
   VO.views.denied = function () {
     return `<div class="card"><h3>${T('مش مسموح', 'Not allowed')}</h3><p class="muted">${T('الصفحة دي للمالك بس.', 'Owner only.')}</p><a class="btn" href="#/office">${T('رجوع للمكتب', 'Back to office')}</a></div>`;
   };
@@ -333,6 +356,7 @@
 
   /* ---------- settings ---------- */
   VO.views.settings = function () {
+    if (VO.READONLY) return VO.views.settingsRO();
     const s = VO.state;
     const demoCount = s.tasks.filter((t) => t.is_demo).length + s.people.filter((p) => p.is_demo).length;
     const conn = [

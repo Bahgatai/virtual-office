@@ -6,6 +6,7 @@
 
   const VO = (window.VO = window.VO || {});
   VO.SB = { url: SB_URL, key: SB_KEY };
+  VO.READONLY = true; // demo build: the database refuses every write; the UI offers none
   VO.lang = 'ar';
   VO.state = {
     ready: false, online: true, error: null,
@@ -189,6 +190,7 @@
   VO.myPerson = () => (VO.state.me && VO.state.me.personId ? VO.person(VO.state.me.personId) : null);
 
   VO.login = async function (code) {
+    if (VO.READONLY) return { ok: false, error: VO.T('النسخة التجريبية للعرض فقط', 'Demo build is view-only') };
     const s = VO.state, h = await VO.hash(code.trim());
     if (s.settings && s.settings.owner_code_hash && h === s.settings.owner_code_hash) {
       VO.setSession({ kind: 'owner', personId: 'p-owner', name: T('المالك', 'Owner') });
@@ -277,10 +279,11 @@
       </div>
       <nav class="nav">${navHtml}</nav>
       <div class="right">
+        ${VO.READONLY ? `<span class="chip warn">${VO.T('عرض فقط', 'view only')}</span>` : ''}
         ${b.over ? `<span class="chip bad">${b.over} ${VO.T('متأخر', 'late')}</span>` : ''}
         ${b.wait ? `<span class="chip warn">${b.wait} ${VO.T('مستني قرارك', 'need you')}</span>` : ''}
         <button class="iconbtn" data-act="lang" title="AR / EN">${VO.lang === 'ar' ? 'EN' : 'ع'}</button>
-        ${me ? `<span class="chip on" data-act="logout" title="${VO.T('خروج', 'Sign out')}">${VO.esc(who)} ⎋</span>` : ''}
+        ${me && !VO.READONLY ? `<span class="chip on" data-act="logout" title="${VO.T('خروج', 'Sign out')}">${VO.esc(who)} ⎋</span>` : ''}
       </div>
     </header>
     <main class="wrap">${body}</main>
@@ -316,6 +319,13 @@
     document.documentElement.dir = VO.lang === 'ar' ? 'rtl' : 'ltr';
     await VO.load();
     const s = VO.state;
+    if (VO.READONLY) {
+      if (!VO.session() || VO.session().kind !== 'owner') VO.setSession({ kind: 'owner', personId: 'p-owner', name: VO.T('زائر (عرض فقط)', 'Viewer (read-only)') });
+      const bootEl = document.getElementById('boot');
+      if (bootEl) bootEl.classList.add('hide');
+      VO.render();
+      return;
+    }
     // first run on an empty project: create the settings row + demo data
     if (s.online && !s.settings) {
       try {

@@ -213,6 +213,14 @@
     const id = el.dataset.id;
     const s = VO.state;
 
+    // READONLY_BLOCK: this build never writes
+    const WRITE_ACTS = ['setstatus', 'handoff', 'savetask', 'saveperson', 'delperson', 'savedept', 'deldept',
+      'saveproject', 'savelead', 'dellead', 'savecompany', 'changecode', 'cleardemo', 'presence',
+      'newtask', 'newperson', 'newdept', 'newproject', 'newlead', 'edittask', 'editperson', 'editdept',
+      'editproject', 'setowner', 'login', 'logout'];
+    if (VO.READONLY && WRITE_ACTS.includes(act)) {
+      return toast(T('النسخة التجريبية للعرض فقط — التعديل مقفول', 'Demo build is view-only'), 2600);
+    }
     if (act === 'closemodal') return closeModal();
     if (act === 'closesheet') return closeSheet();
     if (act === 'lang') {
@@ -396,7 +404,21 @@
   });
 
   /* ---------- after render ---------- */
+  const RO_STRIP = ['[data-act="newtask"]', '[data-act="newperson"]', '[data-act="newdept"]',
+    '[data-act="newproject"]', '[data-act="newlead"]', '[data-act="presence"]', '[data-act="editperson"]',
+    '[data-act="editdept"]', '[data-act="editproject"]', '[data-act="setstatus"]', '[data-act="handoff"]',
+    '[data-act="edittask"]', '[data-act="deltask"]', '[data-act="delperson"]', '[data-act="deldept"]',
+    '[data-act="dellead"]', '[data-act="savecompany"]', '[data-act="changecode"]', '[data-act="cleardemo"]',
+    '[data-act="logout"]'];
+
+  function stripWrites() {
+    if (!VO.READONLY) return;
+    document.querySelectorAll(RO_STRIP.join(',')).forEach((el) => el.remove());
+    document.querySelectorAll('[data-act="lead"]').forEach((el) => { el.removeAttribute('data-act'); el.style.cursor = 'default'; });
+  }
+
   VO.afterRender = function (route) {
+    stripWrites();
     const canvas = document.getElementById('scene');
     if (route === 'office' && canvas && VO.Office3D) {
       try { VO.Office3D.mount(canvas, VO.state, { person: (id) => (location.hash = '#/person/' + id), dept: (id) => (location.hash = '#/dept/' + id), board: () => (location.hash = '#/tasks') }); }
