@@ -81,6 +81,11 @@
       return `<span class="badge ${m[0]}">${esc(m[1])}</span>`;
     };
     return `
+    <div style="display:flex;align-items:center;gap:10px;margin:6px 0 14px">
+      <div class="logo">م</div>
+      <div><div style="font-weight:900">${T('مكتب مهم', 'Mahim Office')}</div><div class="muted">${T('من مهم.vip', 'from Mahim.vip')}</div></div>
+      <div style="margin-inline-start:auto"><span class="badge b-demo">${T('عرض فقط', 'View only')}</span></div>
+    </div>
     <div class="spread" style="margin-bottom:12px">
       <div>
         <div class="h1">${T('مكتب مهم', 'Mahim Office')}</div>
