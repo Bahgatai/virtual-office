@@ -113,16 +113,19 @@
   VO.load = async function () {
     const s = VO.state;
     try {
+      // كل جدول بيتقرأ لوحده: لو جدول مرفوض (زي الإعدادات بعد تشغيل RLS) الباقي بيكمل عادي
+      const safe = async (p) => { try { return await p; } catch (e) { return null; } };
       const [settings, depts, people, projects, tasks, events, leads] = await Promise.all([
-        VO.db.get('vo_settings', 'id=eq.1'),
-        VO.db.get('vo_departments', 'order=sort.asc'),
-        VO.db.get('vo_people', 'order=created_at.asc'),
-        VO.db.get('vo_projects', 'order=created_at.asc'),
-        VO.db.get('vo_tasks', 'order=created_at.desc'),
-        VO.db.get('vo_task_events', 'order=created_at.desc&limit=400'),
-        VO.db.get('vo_leads', 'order=created_at.desc')
+        safe(VO.db.get('vo_settings', 'id=eq.1')),
+        safe(VO.db.get('vo_departments', 'order=sort.asc')),
+        safe(VO.db.get('vo_people', 'order=created_at.asc')),
+        safe(VO.db.get('vo_projects', 'order=created_at.asc')),
+        safe(VO.db.get('vo_tasks', 'order=created_at.desc')),
+        safe(VO.db.get('vo_task_events', 'order=created_at.desc&limit=400')),
+        safe(VO.db.get('vo_leads', 'order=created_at.desc'))
       ]);
-      s.settings = (settings && settings[0]) || null;
+      if (!settings && !depts && !people && !projects && !tasks) throw new Error('every table refused');
+      s.settings = (settings && settings[0]) || { id: 1, company_name: 'مهم.vip', lang: 'ar' };
       s.depts = depts || []; s.people = people || []; s.projects = projects || [];
       s.tasks = tasks || []; s.events = events || []; s.leads = leads || [];
       s.online = true; s.error = null;
