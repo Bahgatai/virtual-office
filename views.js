@@ -66,10 +66,58 @@
 
   VO.views = {};
 
+  /* ---------- عرض مكتب مهم جوه مهم.vip (قراءة فقط) ---------- */
+  VO.views.mohim = function () {
+    const s = VO.state;
+    const open = s.tasks.filter((t) => t.status !== 'done');
+    const done = s.tasks.filter((t) => t.status === 'done');
+    const people = s.people || [];
+    const projects = (s.projects || []).filter((p) => p.status !== 'archived');
+    const who = (id) => { const p = VO.person(id); return p ? p.name : '—'; };
+    const dept = (id) => { const d = (s.depts || []).find((x) => x.id === id); return d ? d.name : '—'; };
+    const chip = (t) => {
+      const map = { new: ['b-grey', T('جديد', 'new')], todo: ['b-grey', T('لسه', 'todo')], working: ['b-blue', T('شغال', 'working')], doing: ['b-blue', T('شغال', 'doing')], review: ['b-amber', T('مراجعة', 'review')], blocked: ['b-red', T('واقف', 'blocked')], done: ['b-green', T('خلص', 'done')] };
+      const m = map[t.status] || ['b-grey', t.status || '—'];
+      return `<span class="badge ${m[0]}">${esc(m[1])}</span>`;
+    };
+    return `
+    <div class="spread" style="margin-bottom:12px">
+      <div>
+        <div class="h1">${T('مكتب مهم', 'Mahim Office')}</div>
+        <p class="sub">${T('نظرة على الشغل الحقيقي للفريق: مين شغال على إيه، وإيه اللي لسه مفتوح. عرض فقط — مفيش تعديل من هنا.', 'A look at the team\'s real work: who is on what and what is still open. View only — nothing is editable here.')}</p>
+      </div>
+      <span class="badge b-demo">${T('عرض فقط', 'View only')}</span>
+    </div>
+    <div class="grid g4" style="margin-bottom:14px">
+      <div class="card kpi"><div class="muted">${T('أفراد', 'People')}</div><div style="font-weight:900;font-size:22px">${people.length}</div></div>
+      <div class="card kpi"><div class="muted">${T('مهام مفتوحة', 'Open tasks')}</div><div style="font-weight:900;font-size:22px">${open.length}</div></div>
+      <div class="card kpi"><div class="muted">${T('خلصت', 'Done')}</div><div style="font-weight:900;font-size:22px">${done.length}</div></div>
+      <div class="card kpi"><div class="muted">${T('مشاريع', 'Projects')}</div><div style="font-weight:900;font-size:22px">${projects.length}</div></div>
+    </div>
+    <div class="h1" style="font-size:16px;margin:14px 0 8px">${T('الفريق', 'Team')}</div>
+    <div class="grid g3" style="margin-bottom:16px">
+      ${people.map((p) => {
+        const mine = open.filter((t) => t.owner_id === p.id).length;
+        return `<div class="card person"><div class="row" style="gap:10px;align-items:center">
+          <span class="dot" style="background:${esc(p.color || '#888')}">${esc(VO.initials(p.name))}</span>
+          <div><div style="font-weight:900">${esc(p.name)}</div><div class="muted">${esc(p.title || dept(p.dept_id))}</div></div>
+        </div><div class="muted" style="margin-top:6px">${mine} ${T('مهمة مفتوحة', 'open tasks')}</div></div>`;
+      }).join('') || `<div class="empty">${T('مفيش أفراد', 'No people yet')}</div>`}
+    </div>
+    <div class="h1" style="font-size:16px;margin:14px 0 8px">${T('شغل مفتوح', 'Open work')}</div>
+    <div class="grid g2">
+      ${open.slice(0, 12).map((t) => `<div class="card task"><div class="row" style="justify-content:space-between;gap:8px">
+        <b>${esc(t.title)}</b>${chip(t)}</div>
+        <div class="muted" style="margin-top:4px">${esc(who(t.owner_id))} · ${esc(dept(t.dept_id))}${t.due_date ? ' · ' + esc(t.due_date) : ''}</div>
+        ${t.required_output ? `<div class="muted" style="margin-top:4px">${esc(t.required_output)}</div>` : ''}</div>`).join('') || `<div class="empty">${T('مفيش شغل مفتوح', 'Nothing open')}</div>`}
+    </div>
+    <p class="muted" style="margin-top:16px">${T('البيانات دي من مكتب مهم الفعلي، ومحدش يقدر يعدّل منها هنا.', 'This data comes from the real Mahim office; nobody can edit it from here.')}</p>`;
+  };
+
+
   /* ---------- login ---------- */
   VO.views.login = function () {
     const s = VO.state;
-    const first = s.settings && !s.settings.owner_code_hash;
     return `<div style="min-height:100vh;display:flex;flex-direction:column"><div class="demo-banner">${T('نسخة تجريبية ببيانات ديمو — مش للبيانات الحقيقية بعد', 'Demo build with sample data — not for real data yet')}</div><div style="flex:1;display:grid;place-items:center;padding:20px">
       <div class="card" style="max-width:430px;width:100%;padding:22px">
         <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
@@ -78,16 +126,51 @@
           <div class="muted">${T('المكتب الافتراضي — دخول بالكود', 'Virtual office — sign in with a code')}</div></div>
         </div>
         ${s.online ? '' : `<div class="banner bad">${T('مفيش اتصال بقاعدة البيانات. اللي هتعدله هيحفظ في المتصفح بس.', 'No database connection. Changes are saved in this browser only.')}</div>`}
-        ${first ? `
-          <p class="muted">${T('أول تشغيل: اختار كود دخول للمالك (٦ حروف/أرقام على الأقل). الكود ده بيفتح كل حاجة.', 'First run: pick an owner code (6+ characters). It unlocks everything.')}</p>
-          <label class="f"><span>${T('كود المالك', 'Owner code')}</span><input class="i" id="ownercode" type="password" autocomplete="new-password" placeholder="••••••"></label>
-          <label class="f"><span>${T('تأكيد الكود', 'Confirm code')}</span><input class="i" id="ownercode2" type="password" autocomplete="new-password"></label>
-          <div class="actions" style="margin-top:14px"><button class="btn pri" data-act="setowner">${T('دخول وضبط المكتب', 'Set up and enter')}</button></div>
-        ` : `
-          <label class="f"><span>${T('كود الدخول', 'Access code')}</span><input class="i" id="code" type="password" autocomplete="current-password" placeholder="••••••" enterkeyhint="go"></label>
-          <div class="actions" style="margin-top:14px"><button class="btn pri" data-act="login">${T('دخول', 'Sign in')}</button></div>
-          <p class="muted" style="margin-top:12px">${T('كود المالك، أو كود عضو من الفريق، أو كود العميل.', 'Owner code, a team member code, or a client code.')}</p>
-        `}
+        <div class="banner bad">${T('النسخة دي للعرض بس — مفيش دخول ولا تعديل. الدخول الحقيقي هيتفتح بعد ما يبقى فيه تسجيل دخول آمن.', 'View-only demo — no sign-in or editing. Real sign-in opens once secure auth is in place.')}</div>
+      </div></div></div>`;
+  };
+
+  VO.views.settingsRO = function () {
+    const s = VO.state;
+    const conn = [
+      { n: 'Google Calendar', d: T('قراءة مواعيد الفريق', 'team calendar') },
+      { n: 'Gmail', d: T('متابعة الإيميلات', 'email follow-up') },
+      { n: 'n8n', d: T('أتمتة الحلقات', 'automation loops') }
+    ];
+    return `<div class="h1">${T('الإعدادات', 'Settings')}</div>
+      <p class="sub">${T('النسخة التجريبية للعرض فقط — مفيش أي تعديل أو حفظ من المتصفح.', 'Demo build is view-only — nothing can be edited or saved from the browser.')}</p>
+      <div class="banner ok" style="margin-top:12px">${T('قاعدة البيانات مقفولة للكتابة على السيرفر: القراءة بس متاحة.', 'The database refuses every write at the server; reads only.')}</div>
+      <div class="grid g2" style="margin-top:12px">
+        <div class="card"><h3>${T('الشركة', 'Company')}</h3>
+          <p class="muted">${esc((s.settings && s.settings.company_name) || '')} · ${esc((s.settings && s.settings.company2) || '')}</p>
+        </div>
+        <div class="card"><h3>${T('التوصيلات', 'Connections')}</h3>
+          <div class="grid" style="gap:8px;margin-top:8px">${conn.map((c) => `<div class="spread"><div><b>${c.n}</b><div class="muted">${c.d}</div></div><span class="badge b-grey">${T('غير متوصل', 'Not connected')}</span></div>`).join('')}</div>
+        </div>
+        <div class="card"><h3>${T('البيانات', 'Data')}</h3>
+          <p class="muted">${T('كل الصفوف المعروضة داتا ديمو معلّمة «ديمو». مفيش حذف ولا إضافة من هنا.', 'Every row shown is demo data. Nothing can be added or deleted here.')}</p>
+        </div>
+      </div>`;
+  };
+
+  VO.views.denied = function () {
+    return `<div class="card"><h3>${T('مش مسموح', 'Not allowed')}</h3><p class="muted">${T('الصفحة دي للمالك بس.', 'Owner only.')}</p><a class="btn" href="#/office">${T('رجوع للمكتب', 'Back to office')}</a></div>`;
+  };
+
+  /* ---------- office ---------- */
+
+  /* ---------- login ---------- */
+  VO.views.login = function () {
+    const s = VO.state;
+    return `<div style="min-height:100vh;display:flex;flex-direction:column"><div class="demo-banner">${T('نسخة تجريبية ببيانات ديمو — مش للبيانات الحقيقية بعد', 'Demo build with sample data — not for real data yet')}</div><div style="flex:1;display:grid;place-items:center;padding:20px">
+      <div class="card" style="max-width:430px;width:100%;padding:22px">
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+          <div class="logo">م</div>
+          <div><div style="font-weight:900;font-size:17px">${T('مكتب مهم', 'Mahim Office')}</div>
+          <div class="muted">${T('المكتب الافتراضي — دخول بالكود', 'Virtual office — sign in with a code')}</div></div>
+        </div>
+        ${s.online ? '' : `<div class="banner bad">${T('مفيش اتصال بقاعدة البيانات. اللي هتعدله هيحفظ في المتصفح بس.', 'No database connection. Changes are saved in this browser only.')}</div>`}
+        <div class="banner bad">${T('النسخة دي للعرض بس — مفيش دخول ولا تعديل. الدخول الحقيقي هيتفتح بعد ما يبقى فيه تسجيل دخول آمن.', 'View-only demo — no sign-in or editing. Real sign-in opens once secure auth is in place.')}</div>
       </div></div></div>`;
   };
 
@@ -377,7 +460,6 @@
         <div class="card"><h3>${T('الأمان', 'Security')}</h3>
           <p class="muted">${T('كود المالك بيفتح كل حاجة. غيّره من هنا.', 'The owner code unlocks everything. Change it here.')}</p>
           <label class="f"><span>${T('كود جديد', 'New owner code')}</span><input class="i" id="newcode" type="password" placeholder="••••••"></label>
-          <div class="actions" style="margin-top:10px"><button class="btn" data-act="changecode">${T('تغيير الكود', 'Change code')}</button></div>
         </div>
         <div class="card"><h3>${T('الأقسام', 'Departments')}</h3>
           <div class="row" style="margin-top:8px">${s.depts.map((d) => `<button class="btn sm" data-act="editdept" data-id="${esc(d.id)}"><span style="width:9px;height:9px;border-radius:50%;background:${esc(d.color)};display:inline-block"></span> ${esc(d.name)}</button>`).join('')}</div>
