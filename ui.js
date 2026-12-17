@@ -215,9 +215,9 @@
 
     // READONLY_BLOCK: this build never writes
     const WRITE_ACTS = ['setstatus', 'handoff', 'savetask', 'saveperson', 'delperson', 'savedept', 'deldept',
-      'saveproject', 'savelead', 'dellead', 'savecompany', 'changecode', 'cleardemo', 'presence',
+      'saveproject', 'savelead', 'dellead', 'savecompany', 'cleardemo', 'presence',
       'newtask', 'newperson', 'newdept', 'newproject', 'newlead', 'edittask', 'editperson', 'editdept',
-      'editproject', 'setowner', 'login', 'logout'];
+      'editproject', 'login', 'logout'];
     if (VO.READONLY && WRITE_ACTS.includes(act)) {
       return toast(T('النسخة التجريبية للعرض فقط — التعديل مقفول', 'Demo build is view-only'), 2600);
     }
@@ -235,18 +235,6 @@
       const r = await VO.login(v);
       if (!r.ok) return toast(r.error);
       closeSheet(); return VO.render();
-    }
-    if (act === 'setowner') {
-      const a = ($('#ownercode') || {}).value || '', b = ($('#ownercode2') || {}).value || '';
-      if (a.length < 6) return toast(T('الكود ٦ حروف على الأقل', 'At least 6 characters'));
-      if (a !== b) return toast(T('الكودين مش زي بعض', 'Codes do not match'));
-      if (!s.online) {
-        s.settings.owner_code_hash = await VO.hash(a);
-        VO.setSession({ kind: 'owner', personId: 'p-owner', name: T('المالك', 'Owner') });
-        return VO.render();
-      }
-      await VO.setOwnerCode(a);
-      return VO.render();
     }
     if (act === 'logout') { closeSheet(); return VO.logout(); }
     if (act === 'mode') {
@@ -357,14 +345,6 @@
       if (s.online) { try { await VO.db.patch('vo_settings', 1, body); } catch (err) { toast(err.message); } }
       return toast(T('اتحفظ', 'Saved'));
     }
-    if (act === 'changecode') {
-      const v = $('#newcode').value.trim();
-      if (v.length < 6) return toast(T('الكود ٦ حروف على الأقل', 'At least 6 characters'));
-      const h = await VO.hash(v);
-      if (s.online) { try { await VO.db.patch('vo_settings', 1, { owner_code_hash: h }); } catch (err) { toast(err.message); } }
-      s.settings.owner_code_hash = h;
-      return toast(T('اتغير', 'Changed'));
-    }
     if (act === 'export') {
       const blob = new Blob([JSON.stringify({
         exported_at: new Date().toISOString(), settings: s.settings, departments: s.depts, people: s.people,
@@ -408,7 +388,7 @@
     '[data-act="newproject"]', '[data-act="newlead"]', '[data-act="presence"]', '[data-act="editperson"]',
     '[data-act="editdept"]', '[data-act="editproject"]', '[data-act="setstatus"]', '[data-act="handoff"]',
     '[data-act="edittask"]', '[data-act="deltask"]', '[data-act="delperson"]', '[data-act="deldept"]',
-    '[data-act="dellead"]', '[data-act="savecompany"]', '[data-act="changecode"]', '[data-act="cleardemo"]',
+    '[data-act="dellead"]', '[data-act="savecompany"]', '[data-act="cleardemo"]',
     '[data-act="logout"]'];
 
   function stripWrites() {
