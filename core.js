@@ -131,7 +131,7 @@
       s.online = false; s.error = String(e.message || e);
       if (!cacheLoad()) {
         const seed = window.VO_SEED || {};
-        s.settings = { id: 1, company_name: 'مهم.vip', company2: 'Rex.Live / EREX', lang: 'ar', demo_seeded: true, owner_code_hash: null };
+        s.settings = { id: 1, company_name: 'مهم.vip', company2: 'Rex.Live / EREX', lang: 'ar', demo_seeded: true };
         s.depts = seed.departments || []; s.people = seed.people || []; s.projects = seed.projects || [];
         s.tasks = seed.tasks || []; s.events = seed.events || []; s.leads = seed.leads || [];
       }
@@ -192,10 +192,7 @@
   VO.login = async function (code) {
     if (VO.READONLY) return { ok: false, error: VO.T('النسخة التجريبية للعرض فقط', 'Demo build is view-only') };
     const s = VO.state, h = await VO.hash(code.trim());
-    if (s.settings && s.settings.owner_code_hash && h === s.settings.owner_code_hash) {
-      VO.setSession({ kind: 'owner', personId: 'p-owner', name: T('المالك', 'Owner') });
-      return { ok: true };
-    }
+    // مسار كود المالك اتشال نهائيًا: الكود كان مخزّن ومقروء، ومفيش دخول مالك من غير تسجيل دخول حقيقي
     const p = s.people.find((x) => x.access_code_hash && x.access_code_hash === h);
     if (p) { VO.setSession({ kind: 'member', personId: p.id, name: p.name }); return { ok: true }; }
     const pr = s.projects.find((x) => x.client_code_hash && x.client_code_hash === h);
@@ -203,17 +200,11 @@
     return { ok: false, error: T('الكود غلط', 'Wrong code') };
   };
 
-  VO.setOwnerCode = async function (code) {
-    const h = await VO.hash(code.trim());
-    await VO.db.patch('vo_settings', 1, { owner_code_hash: h });
-    VO.state.settings.owner_code_hash = h;
-    VO.setSession({ kind: 'owner', personId: 'p-owner', name: T('المالك', 'Owner') });
-  };
-
   /* ---------- permissions ---------- */
   VO.can = function (what) {
     const me = VO.state.me;
     if (!me) return false;
+    if (me.kind === 'viewer') return ['viewOffice', 'viewTeam', 'viewTasks'].includes(what);
     if (me.kind === 'owner') return true;
     if (me.kind === 'client') return false;
     return ['viewOffice', 'viewToday', 'viewTasks', 'editOwnTask', 'viewTeam'].includes(what);
@@ -221,6 +212,7 @@
   VO.visibleTasks = function () {
     const me = VO.state.me;
     if (!me) return [];
+    if (me.kind === 'viewer') return VO.state.tasks;
     if (me.kind === 'owner') return VO.state.tasks;
     if (me.kind === 'client') return VO.state.tasks.filter((t) => t.project_id === me.projectId);
     const p = VO.myPerson();
@@ -229,7 +221,7 @@
   };
 
   /* ---------- router ---------- */
-  const ROUTES = { office: 1, today: 1, tasks: 1, team: 1, leads: 1, settings: 1, person: 1, dept: 1, client: 1, login: 1 };
+  const ROUTES = { office: 1, today: 1, tasks: 1, team: 1, leads: 1, settings: 1, person: 1, dept: 1, client: 1, login: 1, mohim: 1 };
   VO.go = function (hash) { location.hash = hash; };
   VO.parseHash = function () {
     const raw = (location.hash || '#/office').replace(/^#\/?/, '');
@@ -297,12 +289,15 @@
     VO.state.route = route; VO.state.sub = sub;
     VO.state.me = VO.session();
 
+    // عرض «مكتب مهم» جوه مهم.vip: بيتفتح من غير تسجيل دخول، ومفيش فيه أي تعديل
+    if (route === 'mohim' && !VO.state.me) VO.state.me = { kind: 'viewer', name: T('زائر', 'Visitor') };
     if (!VO.state.me && route !== 'login') { location.hash = '#/login'; return; }
     if (route === 'login' && VO.state.me) { location.hash = '#/office'; return; }
 
     let body;
     if (route === 'login') body = VO.views.login();
     else if (route === 'client') body = VO.views.client();
+    else if (route === 'mohim') body = VO.views.mohim();
     else if (route === 'settings' && !VO.isOwner()) body = VO.views.denied();
     else if (route === 'leads' && !VO.isOwner()) body = VO.views.denied();
     else body = (VO.views[route] || VO.views.office)(sub);
