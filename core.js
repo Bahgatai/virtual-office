@@ -291,6 +291,7 @@
 
     // عرض «مكتب مهم» جوه مهم.vip: بيتفتح من غير تسجيل دخول، ومفيش فيه أي تعديل
     if (route === 'mohim' && !VO.state.me) VO.state.me = { kind: 'viewer', name: T('زائر', 'Visitor') };
+    if (VO.state.me && VO.state.me.kind === 'viewer' && route !== 'mohim') { location.hash = '#/mohim'; return; }
     if (!VO.state.me && route !== 'login') { location.hash = '#/login'; return; }
     if (route === 'login' && VO.state.me) { location.hash = '#/office'; return; }
 
@@ -302,7 +303,7 @@
     else if (route === 'leads' && !VO.isOwner()) body = VO.views.denied();
     else body = (VO.views[route] || VO.views.office)(sub);
 
-    app.innerHTML = route === 'login' ? body : VO.shell(body);
+    app.innerHTML = (route === 'login' || route === 'mohim') ? body : VO.shell(body);
     if (VO.afterRender) VO.afterRender(route, sub);
   };
 
